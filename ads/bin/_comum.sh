@@ -8,10 +8,13 @@ erro() { printf '\033[31mErro:\033[0m %s\n' "$*" >&2; exit 1; }
 aviso() { printf '\033[33mAviso:\033[0m %s\n' "$*" >&2; }
 ok() { printf '\033[32m✓\033[0m %s\n' "$*"; }
 
-# Lê ads/.env e exporta as variáveis, removendo \r (arquivo salvo no Windows)
-# e aspas em volta do valor. Variáveis já definidas no ambiente têm prioridade.
-carregar_env() {
-  [ -f "$ENV_FILE" ] || erro "ads/.env não encontrado. Rode: cp ads/.env.example ads/.env"
+# Cofre de chaves fora do projeto (mesmo formato NOME=valor). No WSL, aponte
+# CONEXAO_ADS_CHAVES para o do Windows: /mnt/c/Users/<você>/.config/conexao-ads/chaves
+COFRE_FILE="${CONEXAO_ADS_CHAVES:-$HOME/.config/conexao-ads/chaves}"
+
+# Lê um arquivo NOME=valor e exporta as variáveis, removendo \r (arquivo salvo
+# no Windows) e aspas em volta do valor. Variáveis já definidas têm prioridade.
+ler_arquivo_env() {
   local linha chave valor
   while IFS= read -r linha || [ -n "$linha" ]; do
     linha="${linha%$'\r'}"
@@ -23,7 +26,20 @@ carregar_env() {
     valor="${valor%\'}"; valor="${valor#\'}"
     [ -n "${!chave:-}" ] && continue
     [ -n "$valor" ] && export "$chave=$valor"
-  done < "$ENV_FILE"
+  done < "$1"
+  return 0
+}
+
+# Carrega o cofre (se existir) e depois ads/.env (se existir). O token da Meta
+# pode estar no cofre como META_ACCESS_TOKEN; a CLI espera ACCESS_TOKEN.
+carregar_env() {
+  [ -f "$COFRE_FILE" ] || [ -f "$ENV_FILE" ] \
+    || erro "nenhuma chave encontrada. Crie o cofre ($COFRE_FILE) ou ads/.env (cp ads/.env.example ads/.env)"
+  [ -f "$COFRE_FILE" ] && ler_arquivo_env "$COFRE_FILE"
+  [ -f "$ENV_FILE" ] && ler_arquivo_env "$ENV_FILE"
+  if [ -z "${ACCESS_TOKEN:-}" ] && [ -n "${META_ACCESS_TOKEN:-}" ]; then
+    export ACCESS_TOKEN="$META_ACCESS_TOKEN"
+  fi
   return 0
 }
 

@@ -13,6 +13,9 @@ ads/
 │   ├── meta              # atalho da CLI: carrega o .env e escolhe o cliente (-c)
 │   ├── relatorio.sh      # baixa campanhas + métricas e gera resumo.csv
 │   └── resumo.py         # usado pelo relatorio.sh
+├── windows/
+│   ├── salvar-chave.ps1  # área de transferência → cofre, sem exibir
+│   └── testar-meta.ps1   # leitura de teste com o token do cofre
 ├── google/
 │   └── gerar_refresh_token.py
 └── dados/                # saída dos relatórios (ignorada pelo git)
@@ -22,6 +25,24 @@ ads/
 > (`wsl --install -d Ubuntu` no PowerShell) e rode tudo dentro do Ubuntu.
 
 ---
+
+## Windows sem WSL (recomendado para começar)
+
+As chaves ficam num **cofre fora do projeto**: `%USERPROFILE%\.config\conexao-ads\chaves`.
+Nunca cole token no chat nem em arquivo dentro do projeto.
+
+```powershell
+# 1. clique em "Copiar" na tela do token e rode (grava sem exibir e limpa a área de transferência):
+powershell -ExecutionPolicy Bypass -File ads\windows\salvar-chave.ps1 -Nome META_ACCESS_TOKEN
+
+# 2. teste: dono do token, tipo, validade, permissões e contas que ele enxerga
+powershell -ExecutionPolicy Bypass -File ads\windows\testar-meta.ps1
+powershell -ExecutionPolicy Bypass -File ads\windows\testar-meta.ps1 -Conta act_1234567890
+```
+
+Pronto quando o teste mostrar **Tipo: SYSTEM_USER**, **Expira: nunca** e as contas dos clientes.
+Os scripts de `ads/bin` (CLI `meta`, relatórios) exigem WSL. Dentro dele, aponte para o mesmo cofre:
+`export CONEXAO_ADS_CHAVES=/mnt/c/Users/<você>/.config/conexao-ads/chaves`.
 
 ## 1. Configurar a Meta (uma vez por Business Manager, ~40 min)
 
