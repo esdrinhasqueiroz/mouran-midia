@@ -12,3 +12,6 @@ ads/dados/*
 !ads/dados/.gitkeep
 
 __pycache__/
+
+# Progresso da conexão (nomes de clientes)
+conexao-progresso.md
