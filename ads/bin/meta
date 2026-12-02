@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Atalho para a CLI oficial da Meta que já carrega ads/.env e escolhe o cliente.
+#
+#   ads/bin/meta ads campaign list
+#   ads/bin/meta -c padaria ads campaign list --limit 50
+#   ads/bin/meta -c padaria -o json ads insights get --date-preset last_7d
+#
+# Comandos que alteram a conta (create, update, delete, connect, disconnect,
+# assign-user) pedem confirmação. Para scripts: META_SEM_CONFIRMAR=1.
+set -euo pipefail
+source "$(dirname "$0")/_comum.sh"
+
+cliente=""
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -c|--cliente) [ $# -ge 2 ] || erro "faltou o apelido depois de $1"; cliente="$2"; shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+
+carregar_env
+exigir_meta_cli
+if [ -n "$cliente" ]; then
+  AD_ACCOUNT_ID="$(conta_do_cliente "$cliente")"
+  export AD_ACCOUNT_ID
+fi
+
+escrita=0
+for a in "${args[@]:-}"; do
+  case "$a" in create|update|delete|connect|disconnect|assign-user) escrita=1 ;; esac
+  case "$a" in validate_only) escrita=0; break ;; esac
+done
+
+if [ "$escrita" = 1 ] && [ "${META_SEM_CONFIRMAR:-0}" != 1 ]; then
+  printf 'Conta: %s%s\nComando: meta %s\n' "${AD_ACCOUNT_ID:-?}" "${cliente:+ ($cliente)}" "${args[*]}" >&2
+  if [ -t 0 ]; then
+    read -r -p "Isso altera a conta de anúncio. Confirmar? [s/N] " resp
+    case "$resp" in s|S|sim|SIM) ;; *) echo "Cancelado." >&2; exit 1 ;; esac
+  else
+    erro "comando de escrita sem terminal interativo. Defina META_SEM_CONFIRMAR=1 para rodar em script."
+  fi
+fi
+
+exec meta "${args[@]}"

@@ -1,0 +1,4 @@
+# Apelido do cliente = ID da conta de anúncio da Meta (com act_).
+# Copie para ads/contas.conf (fica fora do git) e use: bin/meta -c <apelido> ...
+# Linhas começando com # são ignoradas.
+exemplo=act_1234567890

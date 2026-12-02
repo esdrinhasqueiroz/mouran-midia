@@ -1,0 +1,14 @@
+# Segredos — nunca versionar
+.env
+.env.*
+!.env.example
+client_secret*.json
+
+# Mapa de contas dos clientes (versione só o .example)
+ads/contas.conf
+
+# Dados baixados das plataformas (contêm informação de cliente)
+ads/dados/*
+!ads/dados/.gitkeep
+
+__pycache__/
